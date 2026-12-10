@@ -1,20 +1,20 @@
 # Plasma Donut — Pico 2 firmware brief
 
-This is the handoff for writing the control-board firmware for the **Plasma Donut** capstone (UVA ECE, Fall 2026). Read the whole file before writing code.
+This is the brief for the control-board firmware of the **Plasma Donut** capstone (UVA ECE, Fall 2026). Read the whole file before writing code. What exists and what is still missing is in `README.md` (Status) and `docs/BRINGUP.md`.
 
 > **Datasheet update 2026-11-02.** This brief has been corrected against the real schematic and the datasheet catalogue (part notes in `docs/parts/`; full PDFs, their page-by-page `.md` text and `search.py` in `hardware/datasheets/`). Follow the claim-tag rules in `docs/RULES.md`: `(part p.N)` = cited datasheet page, `[netlist]` = KiCad fact, `[calc]`, `[web]`, `[assumed]`. Pin map: PINMAP.md. Firmware fixes: FIXES.md.
 
 ## The project in one paragraph
-A sealed glass torus of low-pressure xenon is ionized by an HV "sparker" and sustained by a 13.56 MHz class E oscillator driving two flat coils (A above, B below), with a passive stabilization coil in the middle. Will Conrad owns the **low-voltage control board**: a Raspberry Pi Pico 2 that reads temperatures, coil supply voltages, pickup-coil frequencies and the A–B phase difference, and shows them on a 128×64 LCD you page through with two buttons. The HV boards belong to Brennan Coleman (oscillator/drivers) and Alexis Easton (sparker); Alexis also helps on firmware.
+A sealed glass torus of low-pressure xenon is ionized by an HV "sparker" and sustained by a 13.56 MHz class E oscillator driving two flat coils (A above, B below), with a passive stabilization coil in the middle. This repo covers the **low-voltage control board**: a Raspberry Pi Pico 2 that reads temperatures, coil supply voltages, pickup-coil frequencies and the A–B phase difference, and shows them on a 128×64 LCD you page through with two buttons. The HV boards (oscillator/drivers and sparker) are separate boards owned by other team members.
 
 **Milestone 2 (target: the week before Thanksgiving, about Nov 19 2026):** heat-sensor data, ADC pickup data and signal taps all integrated in firmware and pageable on the LCD.
 
 ## Ground rules
-1. **The firmware only monitors.** It reads sensors and drives the LCD, backlight and USB log. Oscillator VDD is set by a hardware potentiometer, not by the MCU. If you find any GPIO that reaches the HV boards as an *output* (an enable, a gate, a relay), report it to Will. Leave it as a high-impedance input until he says otherwise.
-2. **The pin map comes from the schematic.** Never guess or reuse a "typical" Pico pinout (Step 0 below).
+1. **The firmware only monitors.** It reads sensors and drives the LCD, backlight and USB log. Oscillator VDD is set by a hardware potentiometer, not by the MCU. If you find any GPIO that reaches the HV boards as an *output* (an enable, a gate, a relay), report it to the board owner. Leave it as a high-impedance input until they say otherwise.
+2. **The pin map comes from the schematic.** Never guess or reuse a "typical" Pico pinout (`PINMAP.md`, from the netlist).
 3. **Don't touch the KiCad files.** Treat them as read-only.
-4. **Teach as you go.** Will wants explanations that walk through each piece step by step and refer back to earlier steps. Write all math in LaTeX. Cite the datasheet section for any spec you depend on.
-5. **Build in small steps.** Use the bring-up order below and get Will to confirm each step on hardware before you move on.
+4. **Teach as you go.** Explain each piece step by step and refer back to earlier steps. Write all math in LaTeX. Cite the datasheet section for any spec you depend on.
+5. **Build in small steps.** Use the bring-up order below and get the board owner to confirm each step on hardware before you move on.
 
 ## Hardware on the control board (as of Oct 2026)
 | Part | Role |
@@ -32,36 +32,30 @@ A sealed glass torus of low-pressure xenon is ionized by an HV "sparker" and sus
 
 Net naming: **`VCC` = the 3.3 V rail** (Pico 3V3 out). `GND` and `GNDA` are separate pours.
 
-## Step 0: build the pin map from the schematic
-Schematic: `~/Library/CloudStorage/OneDrive-UniversityofVirginia/Acedemics/2026/Fall 26/CAPSTONE/Microcontroller-PCB/Microcontroller-PCB.kicad_sch`. The folder was renamed once, so if it isn't there, search under `Fall 26` for `Microcontroller-PCB.kicad_sch`.
-
-Easiest route: `kicad-cli sch export netlist --format kicadxml` (KiCad 10; KiCad 9 can't read these files), then parse it. Otherwise parse the S-expressions directly. Produce `src/config/pins.h` with one `#define` per GPIO, plus a table for Will in this form: **GPIO → net name → function**.
-
-Check and report each of these:
-- **Frequency inputs**: which GPIOs are they, and are they **odd-numbered**? Only PWM **B** pins (GPIO 1, 3, 5, …) can count input edges in hardware (RP2040/RP2350 datasheet, PWM chapter). If any input sits on an even GPIO, use a PIO edge counter for it instead.
-- **MCP3208 channels**: which net goes to each of CH0–CH7, and which SPI peripheral and pins (SCK/MOSI/MISO/CS) it uses.
-- **LCD**: the SI, SCL, A0 (data/command), /CS1 and /RES pins, the backlight FET gate pin, and whether the LCD shares an SPI bus with the ADC.
-- **Buttons**: their pins, and whether there are external pull-ups or pull-downs. Because of **RP2350 erratum E9**, internal pull-downs are unreliable, so use pull-ups and active-low buttons. Tell Will if the hardware is wired for pull-down.
-- **`/VREF_ADC`**: answered. It is VCC through R3 = 10 Ω with C16 0.1 µF + C17 10 µF, so ≈ 3.3 V minus ≤ 14 mV [netlist][calc]. It feeds only the MCP3208 and the thermistor dividers; the VDD taps use the Pico's own ADC.
-- **Thermistor dividers**: the fixed resistor value, and whether the NTC is on the top or the bottom of the divider.
-- **Phase detector**: the gate type (XOR?) and its supply, and the values of **R19 and R22**. The sim recommended changing them to 7.15 kΩ; if they are still 10 kΩ, the phase reading saturates near 147°.
-- **Anything else**: any GPIO connected to the HV board connector that isn't listed above (see ground rule 1).
-
-**Stop after Step 0 and have Will confirm the table.**
+## Pin map (done)
+The pin map was built from the KiCad netlist. It lives in `PINMAP.md` (GPIO → net → function) and `src/config/pins.h`. The schematic itself goes in `hardware/rev-a/kicad/` once imported with `hardware/import_from_mac.sh` (see `hardware/README.md`). When the board changes (V2), regenerate the netlist with `kicad-cli sch export netlist --format kicadxml` (KiCad 10; KiCad 9 can't read these files) and re-check each of these:
+- **Frequency inputs:** only PWM **B** pins (odd GPIO 1, 3, 5, …) can count edges in hardware (rp2350 p.980). The oscillator tap is on even GPIO22, so it uses the FC0 frequency counter (see Frequency counter below).
+- **MCP3208 channels and SPI pins:** see the channel map under Drivers.
+- **LCD:** SI, SCL, A0, /CS1, /RES, the backlight FET gate, and whether the LCD shares a bus with the ADC (it doesn't: ADC on SPI0, LCD on SPI1).
+- **Buttons:** active-low with pull-ups. **RP2350 erratum E9** makes internal pull-downs unreliable (rp2350 p.1359), so a pull-down wiring would need a fix.
+- **`/VREF_ADC`:** VCC through R3 = 10 Ω with C16 0.1 µF + C17 10 µF, so ≈ 3.3 V minus ≤ 14 mV [netlist][calc]. It feeds only the MCP3208 and the thermistor dividers; the VDD taps use the Pico's own ADC.
+- **Thermistor dividers:** 10 kΩ fixed resistor on top, NTC on the bottom.
+- **Phase detector:** XOR gate (U3); R19/R22 = 7.15 kΩ [netlist]. At 10 kΩ the reading would saturate near 147°.
+- **Anything else:** any GPIO reaching the HV board connector that isn't listed (see ground rule 1).
 
 ## Language and tools
 - **C with the Raspberry Pi Pico SDK 2.3.1**, installed at `~/pico/pico-sdk` (team decision, 2026-11-03; replaces the earlier MicroPython plan).
   - Build: `export PICO_SDK_PATH=~/pico/pico-sdk`, then `cmake -B build -DPICO_BOARD=pico2 && cmake --build build`. `PICO_BOARD=pico2` selects the RP2350 Pico 2 board file (`src/boards/include/boards/pico2.h` in the SDK).
   - The top-level `CMakeLists.txt` includes `pico_sdk_import.cmake` (copy it from `$PICO_SDK_PATH/external/`) before `project()`, then calls `pico_sdk_init()`.
-  - Needs an Arm GNU toolchain (`arm-none-eabi-gcc`) and CMake on the Mac. Check with `which arm-none-eabi-gcc cmake` before the first build.
+  - Needs an Arm GNU toolchain (`arm-none-eabi-gcc`) and CMake on the build computer. Check with `which arm-none-eabi-gcc cmake` before the first build.
   - Flash: hold BOOTSEL while plugging in USB, then copy `build/<target>.uf2` to the drive that appears, or use `picotool load -x build/<target>.uf2`.
-  - USB serial (the CSV log and debug prints): `pico_enable_stdio_usb(<target> 1)` and `pico_enable_stdio_uart(<target> 0)` in CMake, `stdio_init_all()` in `main()`. Open it on the Mac with `screen /dev/tty.usbmodem* 115200`.
-- **Host tests:** keep the conversion math (`src/sensors/`) and the button state machine in plain C **with no SDK headers**, so they compile with the Mac's `cc` and run from `tests/host/` without the board. Use plain `assert` or a small framework such as Unity.
+  - USB serial (the CSV log and debug prints): `pico_enable_stdio_usb(<target> 1)` and `pico_enable_stdio_uart(<target> 0)` in CMake, `stdio_init_all()` in `main()`. On macOS, open it with `screen /dev/tty.usbmodem* 115200`.
+- **Host tests:** keep the conversion math (`src/sensors/`) and the button state machine in plain C **with no SDK headers**, so they compile with the host's `cc` and run from `tests/host/` without the board. Use plain `assert` or a small framework such as Unity.
 - **Calibration storage:** the last 4 kB flash sector (the `pico2` default flash is 4 MB, `PICO_FLASH_SIZE_BYTES` in `pico2.h`). Use `hardware_flash` (`flash_range_erase` / `flash_range_program`) wrapped in `flash_safe_execute()` (`pico_flash`). Store a version number plus a CRC, and fall back to defaults if the CRC doesn't match.
 
 Layout (`main.c`, `cal.c` and `freq.c` are not written yet; everything else exists):
 ```
-CMakeLists.txt       (to be written)
+CMakeLists.txt       one UF2 per tests/hw program
 src/main.c
 src/config/          pins.h (from PINMAP.md), config.h (limits, flags), cal.c/.h (flash calibration)
 src/drivers/         mcp3208.c/.h, st7565.c/.h, picoadc.c/.h, freq.c/.h
@@ -85,7 +79,7 @@ tests/hw/            one tiny program per bring-up step
 
 ### LCD: ST7565R, 4-wire SPI
 - **Memory layout:** 8 pages × 128 columns, one byte = 8 vertical pixels, so keep a 1024-byte framebuffer (`uint8_t fb[8][128]`), draw into it, and send it page by page.
-- **Initialization (nhd_c12864lz p.13):** hardware reset, then `A2` (1/9 bias), `A0` (ADC normal), `C8`+`C0` (the vendor sends both; the second wins, so COM = normal), `40` (start line 0), `25` (resistor ratio 5), `81 19` (electronic volume 0x19), `2F` (all power circuits on), `AF` (display on). Command codes are in st7565r p.50, Table 16. Tune contrast with the volume byte on the hardware.
+- **Initialization (nhd_c12864lz p.13):** hardware reset, then `A2` (1/9 bias), `A0` (segment direction), `C8` (COM direction; both confirmed on Rev A, no column offset), `40` (start line 0), `25` (resistor ratio 5), `81 13` (electronic volume 0x13; the vendor's 0x19 gave vertical streaks on Rev A), `2F` (all power circuits on), `AF` (display on). Command codes are in st7565r p.50, Table 16. Tune contrast with the volume byte on the hardware.
 - **SPI:** write-only (st7565r p.24), SI sampled on the rising edge, MSB first, so mode 0 works. Clock period ≥ 50 ns at 3.3 V and ≥ 100 ns at 2.7 V (st7565r p.64), so run at **≤ 10 MHz**. /RES low pulse ≥ 1 µs at 3.3 V (st7565r p.65).
 - **Supply:** VDD max is 3.3 V (nhd_c12864lz p.7), so the 3.3 V rail is at the limit. Operating temperature is −20 to 70 °C (p.7).
 - **RF immunity:** the LCD sits near a 13.56 MHz field, so re-send the init sequence every ~5 s and redraw. This recovers from RF-induced glitches without anyone noticing.
@@ -115,12 +109,12 @@ $$R = R_{fix}\cdot\frac{N}{4096 - N}$$
 - Expected resolution: about 0.025 °C/LSB at 25 °C and 0.12 °C/LSB at 100 °C.
 - Labels: MOS A, MOS B, Coil A, Coil B.
 
-**Phase A–B** (assuming an XOR-type detector averaged by the RC filter; confirm in Step 0):
+**Phase A–B** (XOR detector averaged by the RC filter [netlist]):
 $$\phi = 180^\circ\cdot\frac{V_{pin}}{V_{logic}} - \phi_0$$
 - The result is a magnitude, 0–180°, with no lead/lag sign.
 - **Settling:** $\tau = R_{20}C_{26} = 10\,\text{k}\Omega \times 0.1\,\mu\text{F} = 1.0$ ms, and 1-LSB settling is $\tau\ln 4096 \approx 8.3$ ms [calc]. Don't trust a reading taken sooner than 10 ms after the signal changes.
 - **$\phi_0$ is the zero-phase calibration offset.** The Nexperia t_pd is 0.7–5.5 ns at 3.0–3.6 V and 50 pF [web: Nexperia 74LVC1G17 Table 9], so the U4/U5 mismatch alone can reach ~23° (1 ns = 4.9° at 13.56 MHz) [calc]. Calibration is required, at the real operating amplitude.
-- **Amplitude mismatch also skews the reading.** The Schmitt hysteresis delays each edge by about $\arcsin(0.275/A)$, where $A$ is the tap's peak amplitude. With A at 1 V pk and B at 0.7 V pk the error is about −7°. Show a "?" next to phase if $|V_{DD,A} - V_{DD,B}|$ is large; Will can set the threshold.
+- **Amplitude mismatch also skews the reading.** The Schmitt hysteresis delays each edge by about $\arcsin(0.275/A)$, where $A$ is the tap's peak amplitude. With A at 1 V pk and B at 0.7 V pk the error is about −7°. Show a "?" next to phase if $|V_{DD,A} - V_{DD,B}|$ is large; put the threshold in `config.h`.
 
 **Calibration routine (Setup page → "Zero phase"):**
 1. Prompt the user to feed the same signal to both inputs.
@@ -141,7 +135,7 @@ $$\phi = 180^\circ\cdot\frac{V_{pin}}{V_{logic}} - \phi_0$$
 | 4 Phase | φ (deg), raw volts, φ₀, settled/unsettled |
 | 5 Setup | backlight %, contrast, zero-phase cal, about/version |
 
-**Over-temperature warning:** a per-sensor threshold in `config.h`. Use 80 °C as a **placeholder** until Brennan confirms the real MOSFET and coil limits. When it trips, invert the status bar and blink the backlight. **Monitor only:** don't switch anything off.
+**Over-temperature warning:** a per-sensor threshold in `config.h`. Use 80 °C as a **placeholder** until the oscillator-board owner confirms the real MOSFET and coil limits. When it trips, invert the status bar and blink the backlight. **Monitor only:** don't switch anything off.
 
 ## Main loop
 A cooperative scheduler in a single loop on core 0, timed with `time_us_64()` (or `absolute_time_t`), with no RTOS:
@@ -154,7 +148,7 @@ A cooperative scheduler in a single loop on core 0, timed with `time_us_64()` (o
 
 Enable the watchdog with `watchdog_enable(2000, true)` (`hardware_watchdog`) and call `watchdog_update()` once per loop.
 
-## Bring-up order (each step has a small test program in `tests/hw/` and is confirmed by Will on hardware before the next)
+## Bring-up order (each step has a small test program in `tests/hw/` and is confirmed on the hardware before the next)
 1. Onboard LED blink, plus a "hello" over USB serial.
 2. Buttons: print presses over USB serial.
 3. LCD: init, then show "Hello Donut". Tune contrast.
@@ -166,18 +160,20 @@ Enable the watchdog with `watchdog_enable(2000, true)` (`hardware_watchdog`) and
 9. The full UI pages and the CSV log.
 10. On the live HV rig: watch for LCD glitches, ADC noise and counter jitter with the oscillator running.
 
-## Open questions (ask Will; don't guess)
+Status: steps 1–5 are confirmed on Rev A, step 6 is in progress, and steps 7–10 are not started (details in `docs/BRINGUP.md`).
+
+## Open questions (ask the board owner; don't guess)
 - Is there any MCU-controlled on/off or enable line? The MVP describes an "on/off switch integrated into the LCD".
 - What are the real over-temperature limits per part?
 - Does the passive stabilization coil tap go to the ADC, to a frequency input, or both?
-- ~~Has the R19/R22 = 7.15 kΩ fix been applied?~~ Yes, in the schematic [netlist]. The parts arrived on order 8 (Will, 2026-11-07).
+- ~~Has the R19/R22 = 7.15 kΩ fix been applied?~~ Yes, in the schematic [netlist]. The parts arrived on order 8 (2026-11-07).
 - What pickup amplitudes reach J16/J17? With R25/R26 ≈ ÷34, the Schmitt works cleanly for about **17–47 V pk at the terminals** [calc, DC-08]. Rescale options are in docs/REWORK.md step D.
 
 ## Sources
 - **Local datasheet catalogue (primary):** part notes + `specs.csv` in `docs/parts/`; PDFs, full-text `.md` twins (`## Page N` = p.N) and `search.py` in `hardware/datasheets/` (start at `INDEX.md`), with page-verified citations in the `(part p.N)` form.
 - Microchip MCP3204/3208 datasheet, DS21298E: https://www.microchip.com/content/dam/mchp/documents/APID/ProductDocuments/DataSheets/21298e.pdf
 - Newhaven NHD-C12864LZ-FSW-FBW-3V3 (ST7565R, 4-wire SPI): https://newhavendisplay.com/128x64-graphic-cog-lcd-fstn-display-with-white-side-backlight/
-- Vishay NTCS0603E3 datasheet, doc 29056 (B25/85 = 3435 K ±1 %): local pdf/ntcs0603e3.pdf p.1
+- Vishay NTCS0603E3 datasheet, doc 29056 (B25/85 = 3435 K ±1 %): `hardware/datasheets/ntcs0603e3.pdf` p.1
 - RP2350 PWM counter mode, B-pin input: rp2350 p.980 (verified in the local catalogue; replaces the earlier RP2040 web link)
 - RP2350 erratum E9: rp2350 p.1359 (Appendix D.5.1), local catalogue
-- Control-board SPICE results (2026-09-30): Claude project doc `claude/sim-results-control-board.md`
+- Control-board SPICE results (2026-09-30): the simulation write-up is not in this repo; ask the board owner for it

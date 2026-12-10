@@ -15,7 +15,7 @@ Everything needed to design the **V2 control board**: datasheets, plus the Rev A
 Board issues, bodges and design checks are in `docs/` (ISSUES.md, REWORK.md, design-requirements.md). They apply to both the firmware and V2.
 
 ## Importing from the Mac
-The KiCad files, gerbers and BOMs live on Will's Mac (OneDrive `CAPSTONE/` and `~/GERBS NEW`). `import_from_mac.sh` copies them in. It only **reads** those folders and never changes them.
+The KiCad files, gerbers and BOMs live outside this repo, on the designer's Mac (OneDrive `CAPSTONE/` and `~/GERBS NEW`). `import_from_mac.sh` copies them in. It only **reads** those folders and never changes them.
 
 ```bash
 cd ~/plasma-donut                                    # your clone of this repo
@@ -34,4 +34,4 @@ What it does:
 ## Rules for V2 (from the Rev A lessons)
 - Don't edit `rev-a/`: it's the record of what was built. Make V2 changes in `v2/kicad/`.
 - Check every silkscreen label before the final gerber export: debug-header pins, the resistors near the ADC, and the parts around VDD tap A were missing labels on Rev A.
-- V2 layout notes from Will: spread the subsystems out with more room around each, make the test-point holes as big as the terminal holes, and use smaller screw terminals than the 5.0 mm MKDS 1,5.
+- V2 layout notes: spread the subsystems out with more room around each, make the test-point holes as big as the terminal holes, and use smaller screw terminals than the 5.0 mm MKDS 1,5.

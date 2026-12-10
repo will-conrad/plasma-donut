@@ -26,9 +26,9 @@
 #define TEMP_CAL_OFFSET  { +0.00f, +0.00f, +0.00f, +0.00f }
 /* Resistance in series with each NTC on the far board, subtracted before the
  * Beta model. MOS A: about 10k fits camera 60 C / board 20 C and camera 36 C /
- * board 17.0k (2026-11-18) [assumed: a 10k resistor on Brennan's board, to confirm]. */
+ * board 17.0k (2026-11-18) [assumed: a 10k resistor on the oscillator board, to confirm]. */
 #define TEMP_SERIES_OHM  { 10000.0f, 0.0f, 0.0f, 0.0f }
-#define TEMP_WARN_C           80.0f    /* PLACEHOLDER until Brennan gives real limits */
+#define TEMP_WARN_C           80.0f    /* PLACEHOLDER until the oscillator-board owner gives real limits */
 
 /* ---- Coil VDD taps: 100k / 10k [netlist] ---- */
 #define VDD_DIVIDER_RATIO     11.0f
@@ -42,8 +42,8 @@
 
 /* ---- LCD ---- */
 #define LCD_SPI_HZ            4000000  /* limit is 20 MHz at 3.3 V (st7565r p.64); brief says <= 10 MHz */
-#define LCD_CONTRAST_DEFAULT  0x13     /* electronic volume. Vendor 0x19 (nhd_c12864lz p.13) gave vertical streaks on Rev A; 0x13 confirmed by Will 2026-11-17 */
-/* Scan directions. A0 + C8 confirmed by Will on Rev A, 2026-11-17. If you ever
+#define LCD_CONTRAST_DEFAULT  0x13     /* electronic volume. Vendor 0x19 (nhd_c12864lz p.13) gave vertical streaks on Rev A; 0x13 confirmed on Rev A 2026-11-17 */
+/* Scan directions. A0 + C8 confirmed on Rev A, 2026-11-17. If you ever
  * mirror the image with A1, the RAM is 132 columns wide: start at column 4. */
 #define LCD_CMD_SEG_DIR       0xA0
 #define LCD_CMD_COM_DIR       0xC8
@@ -57,7 +57,7 @@
 #define BTN_DEBOUNCE_MS       20       /* input must hold steady this long */
 #define BTN_LONG_MS           800      /* held this long = long press */
 /* Which button raises a level (backlight, contrast); the other lowers it.
- * Set from how SW1/SW2 sit on the Rev A board (Will, 2026-11-17): BTN1 = up. */
+ * Set from how SW1/SW2 sit on the Rev A board (2026-11-17): BTN1 = up. */
 #define BTN_IDX_UP            0        /* index 0 = BTN1 (GP2); the other button is down */
 
 #endif

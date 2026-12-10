@@ -13,7 +13,7 @@ These are the hardware fixes from [ISSUES.md](ISSUES.md), written as bench steps
 |---|---|---|---|
 | R3 (10 Ω) | (33.4, 80.1), next to the 3V3 test pad | Solder bridge across the pads (0 Ω). VREF loses its RC filter but keeps C17's 10 µF | Remove the bridge, fit 10 Ω |
 | R19, R22 (7.15k) | (64.2, 85.8), (64.2, 93.8) | **10k**. Bias becomes 1.65 V (the originally simulated case). The pickup then needs ≥ 26 V pk at J16/J17 | Fit 7.15k, redo phase calibration |
-| C30, C34 (1 nF C0G) | (62.5, 82.5), (62.5, 90.5) | Alexis's 1 nF radial C0G (C323C102KAG5TA) with legs trimmed, or Brennan's 10 nF 0603 (GRM1885C1H103JA01D) centred on the 0805 pads | — (either works) |
+| C30, C34 (1 nF C0G) | (62.5, 82.5), (62.5, 90.5) | the sparker team's 1 nF radial C0G (C323C102KAG5TA) with legs trimmed, or the oscillator team's 10 nF 0603 (GRM1885C1H103JA01D) centred on the 0805 pads | — (either works) |
 | Screw terminals J1–J17 | board edges | Solder wires straight into the 5 mm holes. Square pad = pin 1 = ground | Desolder the wires, fit the terminals |
 | C36 / C37 / D1 | passive-coil detector | Leave them out. The firmware reports the passive level as "none" | Fit them; D1 bar (cathode) faces C38 |
 
@@ -54,7 +54,7 @@ Each window is $V_{pk}$ from $0.50/k$ (worst-case Schmitt threshold) to $1.38/k$
 5. In `src/config/config.h` set `#define BODGE_SQ_TO_GP5_GP7 1`. The firmware then counts f_A and f_B with PIO.
 
 ## F · GPIO22 level shift for the 5 V oscillator (ISSUES #6)
-Only needed if J9 carries the raw output of the **5 V** HCMOS oscillator (LFSPXO025876). Check with Brennan.
+Only needed if J9 carries the raw output of the **5 V** HCMOS oscillator (LFSPXO025876). Check with the oscillator-board owner.
 1. Stack two **1 kΩ** 0805 resistors on top of each other (in parallel, 500 Ω).
 2. Solder the pair between **A1 pad 29 (GP22, at 31.3, 30.4)** and **A1 pad 28 (GND, at 31.3, 32.9)**. These are neighbouring castellated pads, 2.5 mm apart.
 3. With R14 (330 Ω) this makes a divider: $5\,\text{V}\times\frac{500}{830} = 3.0\,\text{V}$. That's above VIH (2.0 V) and safe even when the Pico is unpowered.

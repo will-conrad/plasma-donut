@@ -2,7 +2,7 @@
 
 **Board:** Plasma Donut control board, `Microcontroller-PCB` (schematic saved 2026-10-22 17:43, PCB saved 22:46)
 **Rebuilt:** 2026-11-01. Every value below comes from the real netlist (`kicad-cli 10.0.8`), the datasheets in this folder, and the parts orders.
-**Tool results:** ERC 0 errors · DRC 0 errors · schematic↔PCB parity 0 issues. One unconnected pad remains (A1 pad D2, the debug GND), which is Will's intentional deletion on 10-08.
+**Tool results:** ERC 0 errors · DRC 0 errors · schematic↔PCB parity 0 issues. One unconnected pad remains (A1 pad D2, the debug GND), an intentional deletion on 10-08.
 
 How to read this file:
 - Each design check (DC-xx) shows its math and cites PDF pages, using the `part p.N` keys from `specs.csv`.

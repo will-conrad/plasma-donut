@@ -7,7 +7,7 @@ voltages and the A/B phase signal, and shows them on a 128x64 ST7565R LCD.
 
 ## Status (Milestone 2 target: about Nov 19, 2026)
 
-Working and confirmed on the Rev A board by Will (results in `docs/BRINGUP.md`):
+Working and confirmed on the Rev A board (results in `docs/BRINGUP.md`):
 Pico alive, buttons, LCD, backlight dimmer, MCP3208 and Pico ADC readings.
 Written and host-tested, not yet confirmed on the board: thermistor conversion (the NTCs weren't plugged in yet).
 
@@ -18,7 +18,7 @@ Written and host-tested, not yet confirmed on the board: thermistor conversion (
 | Path | What it is |
 |---|---|
 | `src/` | Firmware: `config/` (pins, limits), `drivers/` (MCP3208, Pico ADC, LCD), `sensors/` (unit conversions), `ui/` (text and graphics, buttons, backlight) |
-| `tests/host/` | Tests that run on the Mac with plain `cc`: `make -C tests/host` |
+| `tests/host/` | Tests that run on the host computer with plain `cc`: `make -C tests/host` |
 | `tests/hw/` | One small program per bring-up step, each built as its own UF2 |
 | `tools/` | `cal_thermistors.py`: calibrate the four thermistors against a thermal camera |
 | `PINMAP.md` | GPIO → net → function, from the KiCad netlist |
