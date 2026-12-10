@@ -37,6 +37,5 @@ add_hw_test(step5_mcp3208  ${DONUT_MCP} ${DONUT_SENSORS})
 add_hw_test(step6a_picoadc ${DONUT_PICOADC} ${DONUT_SENSORS})
 add_hw_test(step6b_temps   ${DONUT_MCP} ${DONUT_SENSORS})
 
-# Display demo, not part of the bring-up order: plays frames from tools/stream_frames.py
+# Live ADC display; tools/cal_thermistors.py reads its serial log
 add_hw_test(adc_live ${DONUT_MCP} ${DONUT_PICOADC} ${DONUT_SENSORS} ${DONUT_LCD} ${DONUT_BUTTONS})
-add_hw_test(demo_frames ${DONUT_LCD})

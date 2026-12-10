@@ -29,7 +29,6 @@
 
 /* Pico 2 on-module pins (pico2 p.9, p.16) */
 #define PIN_SMPS_PS        23   /* high = regulator PWM mode, lower ADC ripple */
-#define PIN_VBUS_SENSE     24
 #define PIN_LED            25
 #define PIN_VSYS_SENSE     29   /* ADC3 = VSYS/3 */
 

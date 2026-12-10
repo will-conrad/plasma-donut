@@ -59,7 +59,7 @@ Check and report each of these:
 - **Host tests:** keep the conversion math (`src/sensors/`) and the button state machine in plain C **with no SDK headers**, so they compile with the Mac's `cc` and run from `tests/host/` without the board. Use plain `assert` or a small framework such as Unity.
 - **Calibration storage:** the last 4 kB flash sector (the `pico2` default flash is 4 MB, `PICO_FLASH_SIZE_BYTES` in `pico2.h`). Use `hardware_flash` (`flash_range_erase` / `flash_range_program`) wrapped in `flash_safe_execute()` (`pico_flash`). Store a version number plus a CRC, and fall back to defaults if the CRC doesn't match.
 
-Layout (matches the repo outline):
+Layout (`main.c`, `cal.c` and `freq.c` are not written yet; everything else exists):
 ```
 CMakeLists.txt       (to be written)
 src/main.c

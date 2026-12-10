@@ -3,8 +3,7 @@
  *   + / -   contrast up / down (electronic volume 0-63)
  *   b / d   backlight brighter / dimmer (5 % steps, capped at 75 %)
  *   p       next pattern: text, checkerboard, all pixels on
- *   r       resend the init sequence (the RF-recovery path)
- *   o       next orientation (0 normal, 1 mirror L-R, 2 flip T-B, 3 rotate 180) */
+ *   r       resend the init sequence (the RF-recovery path) */
 #include "hw_common.h"
 #include "config/config.h"
 #include "drivers/st7565.h"
@@ -28,7 +27,7 @@ static void draw(int pattern)
         gfx_text(4, 3, "ABCDEFGHIJKLMNOPQRST");
         gfx_text(4, 4, "abcdefghijklmnopqrst");
         gfx_text(4, 5, "0123456789 +-.:/%?<>");
-        snprintf(line, sizeof line, "contrast %2u orient %u", st7565_get_contrast(), st7565_get_orientation());
+        snprintf(line, sizeof line, "contrast %2u (0x%02X)", st7565_get_contrast(), st7565_get_contrast());
         gfx_text(4, 6, line);
     }
     st7565_flush(gfx_fb);
@@ -42,7 +41,7 @@ int main(void)
     st7565_init();
     int pattern = 0;
     draw(pattern);
-    printf("keys: +/- contrast, b/d backlight, p pattern, r re-init, o orientation\n");
+    printf("keys: +/- contrast, b/d backlight, p pattern, r re-init\n");
 
     for (;;) {
         int c = getchar_timeout_us(100 * 1000);
@@ -55,11 +54,10 @@ int main(void)
         case 'd': bl = backlight_set_pct(bl >= 5 ? bl - 5 : 0); break;
         case 'p': pattern = (pattern + 1) % 3; break;
         case 'r': st7565_reinit(); break;
-        case 'o': st7565_set_orientation((st7565_get_orientation() + 1u) % 4u); break;
         default:  continue;
         }
         draw(pattern);
-        printf("contrast=%u (0x%02X)  backlight=%u %%  pattern=%d  orientation=%u\n",
-               st7565_get_contrast(), st7565_get_contrast(), bl, pattern, st7565_get_orientation());
+        printf("contrast=%u (0x%02X)  backlight=%u %%  pattern=%d\n",
+               st7565_get_contrast(), st7565_get_contrast(), bl, pattern);
     }
 }

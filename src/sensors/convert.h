@@ -7,8 +7,7 @@ typedef enum {
     RD_OK = 0,
     RD_OPEN,        /* thermistor cable open */
     RD_SHORT,       /* thermistor cable shorted */
-    RD_OVER_RANGE,  /* input at ADC full scale */
-    RD_NO_SIGNAL
+    RD_OVER_RANGE   /* input at ADC full scale */
 } rd_status_t;
 
 typedef struct {
@@ -31,9 +30,6 @@ reading_t ntc_temp_c(float code);
 /* Full conversion for sensor 0-3: subtracts TEMP_SERIES_OHM, applies the Beta
  * model, then TEMP_CAL_GAIN / TEMP_CAL_OFFSET. OPEN / SHORT as ntc_temp_c. */
 reading_t ntc_temp_c_sensor(float code, unsigned sensor);
-
-/* Apply the TEMP_CAL_* correction for sensor 0-3. Passes OPEN/SHORT through. */
-reading_t ntc_apply_cal(reading_t t, unsigned sensor);
 
 /* Coil supply: VDD = 11 * Vpin * gain. OVER_RANGE at full scale. */
 reading_t vdd_volts(float code, float gain);

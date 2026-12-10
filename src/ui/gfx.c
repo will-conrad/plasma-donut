@@ -48,8 +48,7 @@ static const uint8_t font5x7[95][5] = {
     {0x02,0x01,0x02,0x04,0x02},
 };
 
-void gfx_clear(void)            { memset(gfx_fb, 0x00, sizeof gfx_fb); }
-void gfx_fill(uint8_t pattern)  { memset(gfx_fb, pattern, sizeof gfx_fb); }
+void gfx_clear(void) { memset(gfx_fb, 0x00, sizeof gfx_fb); }
 
 void gfx_pixel(int x, int y, bool on)
 {

@@ -58,27 +58,41 @@ static void draw_values(void)
     gfx_text(0, 7, line);
 }
 
+/* "  1234.5" for an enabled MCP3208 channel, "    off" for CH4/CH5 */
+static void fmt_mcp(char *buf, size_t n, unsigned ch)
+{
+    if (MCP_CH_ENABLED_MASK & (1u << ch)) snprintf(buf, n, "%6.1f", (double)mcp[ch].mean);
+    else                                  snprintf(buf, n, "   off");
+}
+
+/* Largest max-min spread over the enabled MCP3208 channels: the noise floor. */
+static unsigned mcp_worst_spread(void)
+{
+    unsigned worst = 0;
+    for (unsigned ch = 0; ch < 8; ch++) {
+        if (!(MCP_CH_ENABLED_MASK & (1u << ch))) continue;
+        unsigned spread = (unsigned)(mcp[ch].max - mcp[ch].min);
+        if (spread > worst) worst = spread;
+    }
+    return worst;
+}
+
 static void draw_raw(void)
 {
-    char line[32];
-    unsigned worst = 0;
+    char line[32], a[10], b[10];
     gfx_text(0, 0, "ADC live  raw     2/2");
     gfx_invert_line(0);
-    for (int r = 0; r < 4; r++) {
-        int a = 2 * r, b = a + 1;
-        char sa[10], sb[10];
-        if (MCP_CH_ENABLED_MASK & (1u << a)) snprintf(sa, sizeof sa, "%6.1f", (double)mcp[a].mean); else snprintf(sa, sizeof sa, "   off");
-        if (MCP_CH_ENABLED_MASK & (1u << b)) snprintf(sb, sizeof sb, "%6.1f", (double)mcp[b].mean); else snprintf(sb, sizeof sb, "   off");
-        snprintf(line, sizeof line, "%d %s  %d %s", a, sa, b, sb);
-        gfx_text(0, 1 + r, line);
+    for (unsigned row = 0; row < 4; row++) {          /* two MCP3208 channels per line */
+        fmt_mcp(a, sizeof a, 2 * row);
+        fmt_mcp(b, sizeof b, 2 * row + 1);
+        snprintf(line, sizeof line, "%u %s  %u %s", 2 * row, a, 2 * row + 1, b);
+        gfx_text(0, 1 + (int)row, line);
     }
-    for (int ch = 0; ch < 8; ch++)
-        if ((MCP_CH_ENABLED_MASK & (1u << ch)) && (unsigned)(mcp[ch].max - mcp[ch].min) > worst) worst = (unsigned)(mcp[ch].max - mcp[ch].min);
     snprintf(line, sizeof line, "A0%6.1f  A1%6.1f", (double)pico[0].mean, (double)pico[1].mean);
     gfx_text(0, 5, line);
     snprintf(line, sizeof line, "A2%6.1f  A3%6.1f", (double)pico[2].mean, (double)pico[3].mean);
     gfx_text(0, 6, line);
-    snprintf(line, sizeof line, "MCP spread %3u LSB", worst);
+    snprintf(line, sizeof line, "MCP spread %3u LSB", mcp_worst_spread());
     gfx_text(0, 7, line);
 }
 

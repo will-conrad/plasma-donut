@@ -18,7 +18,7 @@ Pico 2: RP2350A rev A2 (QFN-60), flash blank on arrival (`picotool info -a`).
 
 ### Firmware changes from this session
 - `NTC_CODE_OPEN` lowered from 4090 to 4070: an open input reads 4080–4094 on this board, so 4090 would have shown an unplugged sensor as about −80 °C. −55 °C is code 4037 [calc], so no real range is lost.
-- LCD orientation set to `A0` + `C8` in `src/config/config.h`; `step3_lcd` has an `o` key to cycle all four.
+- LCD orientation fixed at `A0` + `C8` in `src/config/config.h`. `step3_lcd` used to cycle all four orientations to find it; that code was removed once Will confirmed this one.
 - LCD contrast default lowered from the vendor 0x19 to 0x13 (vertical streaks at 0x19).
 
 - Button debounce and short/long press logic in `src/ui/buttons.c`, host-tested in `tests/host/test_buttons.c`.

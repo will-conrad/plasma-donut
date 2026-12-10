@@ -9,7 +9,6 @@ const char *rd_status_str(rd_status_t s)
     case RD_OPEN:       return "OPEN";
     case RD_SHORT:      return "SHORT";
     case RD_OVER_RANGE: return "OVER";
-    case RD_NO_SIGNAL:  return "NOSIG";
     }
     return "?";
 }
@@ -39,18 +38,19 @@ static reading_t ntc_from_code(float code, float r_series)
 
 reading_t ntc_temp_c(float code) { return ntc_from_code(code, 0.0f); }
 
-reading_t ntc_temp_c_sensor(float code, unsigned sensor)
-{
-    static const float series[4] = TEMP_SERIES_OHM;
-    return ntc_apply_cal(ntc_from_code(code, sensor < 4 ? series[sensor] : 0.0f), sensor);
-}
-
-reading_t ntc_apply_cal(reading_t t, unsigned sensor)
+/* TEMP_CAL_* correction for sensor 0-3. Open and short readings pass through. */
+static reading_t apply_cal(reading_t t, unsigned sensor)
 {
     static const float gain[4]   = TEMP_CAL_GAIN;
     static const float offset[4] = TEMP_CAL_OFFSET;
     if (t.status == RD_OK && sensor < 4) t.value = gain[sensor] * t.value + offset[sensor];
     return t;
+}
+
+reading_t ntc_temp_c_sensor(float code, unsigned sensor)
+{
+    static const float series[4] = TEMP_SERIES_OHM;
+    return apply_cal(ntc_from_code(code, sensor < 4 ? series[sensor] : 0.0f), sensor);
 }
 
 reading_t vdd_volts(float code, float gain)

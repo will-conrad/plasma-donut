@@ -14,7 +14,6 @@
 extern uint8_t gfx_fb[GFX_PAGES][GFX_W];
 
 void gfx_clear(void);
-void gfx_fill(uint8_t pattern);
 void gfx_pixel(int x, int y, bool on);
 bool gfx_get(int x, int y);
 void gfx_hline(int x0, int x1, int y);

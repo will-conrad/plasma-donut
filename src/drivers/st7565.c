@@ -19,9 +19,6 @@
 #define CMD_VOLUME          0x81   /* followed by the volume byte */
 
 static uint8_t contrast = LCD_CONTRAST_DEFAULT;
-static uint8_t seg_dir  = LCD_CMD_SEG_DIR;
-static uint8_t com_dir  = LCD_CMD_COM_DIR;
-static uint8_t col_off  = LCD_COL_OFFSET;
 
 static void write_bytes(bool is_data, const uint8_t *buf, size_t len)
 {
@@ -36,10 +33,10 @@ static void cmd(uint8_t c) { write_bytes(false, &c, 1); }
 static void send_init_commands(void)
 {
     /* Vendor sequence (nhd_c12864lz p.13). The vendor sends C8 then C0; the
-     * second wins, so only the final direction is sent here. */
+     * second wins. We send the one direction this board needs (config.h). */
     cmd(CMD_BIAS_1_9);
-    cmd(seg_dir);
-    cmd(com_dir);
+    cmd(LCD_CMD_SEG_DIR);
+    cmd(LCD_CMD_COM_DIR);
     cmd(CMD_START_LINE | 0);
     cmd(CMD_RESISTOR_RATIO | 5);
     cmd(CMD_VOLUME);
@@ -85,28 +82,14 @@ void st7565_set_contrast(uint8_t vol)
 
 uint8_t st7565_get_contrast(void) { return contrast; }
 
-void st7565_set_orientation(unsigned o)
-{
-    seg_dir = (o & 1u) ? 0xA1 : 0xA0;
-    com_dir = (o & 2u) ? 0xC8 : 0xC0;
-    col_off = (o & 1u) ? 4 : 0;   /* with A1, RAM column 0 is the 4th column past the glass */
-    cmd(seg_dir);
-    cmd(com_dir);
-}
-
-unsigned st7565_get_orientation(void)
-{
-    return (seg_dir == 0xA1 ? 1u : 0u) | (com_dir == 0xC8 ? 2u : 0u);
-}
-
 void st7565_all_points(bool on) { cmd(on ? CMD_ALL_POINTS_ON : CMD_ALL_POINTS_OFF); }
 
 void st7565_flush(const uint8_t fb[8][128])
 {
     for (unsigned page = 0; page < 8; page++) {
         cmd((uint8_t)(CMD_PAGE | page));
-        cmd((uint8_t)(CMD_COL_HIGH | (col_off >> 4)));
-        cmd((uint8_t)(CMD_COL_LOW  | (col_off & 0x0F)));
+        cmd(CMD_COL_HIGH);                  /* column 0: no offset with SEG direction A0 */
+        cmd(CMD_COL_LOW);
         write_bytes(true, fb[page], 128);
     }
 }

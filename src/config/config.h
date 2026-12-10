@@ -43,9 +43,10 @@
 /* ---- LCD ---- */
 #define LCD_SPI_HZ            4000000  /* limit is 20 MHz at 3.3 V (st7565r p.64); brief says <= 10 MHz */
 #define LCD_CONTRAST_DEFAULT  0x13     /* electronic volume. Vendor 0x19 (nhd_c12864lz p.13) gave vertical streaks on Rev A; 0x13 confirmed by Will 2026-11-17 */
-#define LCD_CMD_SEG_DIR       0xA0     /* 0xA0 normal, 0xA1 mirrored left-right */
-#define LCD_CMD_COM_DIR       0xC8     /* 0xC0 normal, 0xC8 flipped top-bottom. A0+C8 confirmed by Will on Rev A, 2026-11-17 */
-#define LCD_COL_OFFSET        0        /* 4 with 0xA1, 0 with 0xA0: the RAM is 132 columns wide */
+/* Scan directions. A0 + C8 confirmed by Will on Rev A, 2026-11-17. If you ever
+ * mirror the image with A1, the RAM is 132 columns wide: start at column 4. */
+#define LCD_CMD_SEG_DIR       0xA0
+#define LCD_CMD_COM_DIR       0xC8
 
 /* ---- Backlight (ISSUES #7) ---- */
 #define BL_PWM_HZ             1000
@@ -55,9 +56,8 @@
 #define BTN_POLL_MS           10
 #define BTN_DEBOUNCE_MS       20       /* input must hold steady this long */
 #define BTN_LONG_MS           800      /* held this long = long press */
-/* Which button means "up" and which "down" for level controls. Set from how
- * SW1/SW2 sit on the Rev A board (Will, 2026-11-17): BTN1 = up, BTN2 = down. */
-#define BTN_IDX_UP            0        /* index 0 = BTN1 (GP2) */
-#define BTN_IDX_DOWN          1        /* index 1 = BTN2 (GP3) */
+/* Which button raises a level (backlight, contrast); the other lowers it.
+ * Set from how SW1/SW2 sit on the Rev A board (Will, 2026-11-17): BTN1 = up. */
+#define BTN_IDX_UP            0        /* index 0 = BTN1 (GP2); the other button is down */
 
 #endif
